@@ -279,7 +279,7 @@ namespace nvrhi::vulkan
         void destroySwapChain()
         {
             if (m_VkDevice)
-                m_VkDevice.waitIdle();
+                (void)VULKAN_HPP_DEFAULT_DISPATCHER.vkDeviceWaitIdle(VkDevice(m_VkDevice));
 
             m_Images.clear();
 

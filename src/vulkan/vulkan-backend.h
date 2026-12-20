@@ -1604,7 +1604,8 @@ namespace nvrhi::vulkan
             {
                 if (device)
                 {
-                    device.waitIdle();
+                    // Destruction must remain safe after device loss.
+                    (void)VULKAN_HPP_DEFAULT_DISPATCHER.vkDeviceWaitIdle(VkDevice(device));
                     device.destroy();
                 }
             }

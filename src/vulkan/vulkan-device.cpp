@@ -370,14 +370,8 @@ namespace nvrhi::vulkan
 
     bool Device::waitForIdle() noexcept
     {
-        try {
-            m_Context.device.waitIdle();
-        }
-        catch (vk::DeviceLostError&)
-        {
-            return false;
-        }
-        return true;
+        // The public method is noexcept and reports failure through bool.
+        return VULKAN_HPP_DEFAULT_DISPATCHER.vkDeviceWaitIdle(VkDevice(m_Context.device)) == VK_SUCCESS;
     }
 
     CommandListLifetimeTrackerHandle Device::createCommandListLifetimeTracker(CommandQueue executionQueue)
