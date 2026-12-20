@@ -30,6 +30,12 @@
 #include <cstdlib>
 #include <sstream>
 
+// Motrix integration: use the Xlib entry point without leaking Xlib macros into NVRHI headers.
+#if defined(__linux__)
+#include <X11/Xlib.h>
+#include <vulkan/vulkan_xlib.h>
+#endif
+
 namespace nvrhi::vulkan
 {
     namespace
@@ -218,7 +224,7 @@ namespace nvrhi::vulkan
             requiredExtensions.insert(VK_KHR_SURFACE_EXTENSION_NAME);
 #if defined(VK_USE_PLATFORM_WIN32_KHR)
             requiredExtensions.insert(VK_KHR_WIN32_SURFACE_EXTENSION_NAME);
-#elif defined(VK_USE_PLATFORM_XLIB_KHR)
+#elif defined(VK_USE_PLATFORM_XLIB_KHR) || defined(__linux__)
             requiredExtensions.insert(VK_KHR_XLIB_SURFACE_EXTENSION_NAME);
 #endif
         }
@@ -458,6 +464,19 @@ namespace nvrhi::vulkan
             .setDpy(static_cast<Display*>(display))
             .setWindow(::Window(reinterpret_cast<uintptr_t>(window)));
         res = m_Instance.createXlibSurfaceKHR(&createInfo, nullptr, &surface);
+#elif defined(__linux__)
+        const auto create = reinterpret_cast<PFN_vkCreateXlibSurfaceKHR>(
+            m_Instance.getProcAddr("vkCreateXlibSurfaceKHR"));
+        if (create)
+        {
+            VkXlibSurfaceCreateInfoKHR info{};
+            info.sType = VK_STRUCTURE_TYPE_XLIB_SURFACE_CREATE_INFO_KHR;
+            info.dpy = static_cast<Display*>(display);
+            info.window = ::Window(reinterpret_cast<uintptr_t>(window));
+            VkSurfaceKHR nativeSurface = VK_NULL_HANDLE;
+            res = vk::Result(create(VkInstance(m_Instance), &info, nullptr, &nativeSurface));
+            surface = nativeSurface;
+        }
 #else
         (void)window;
         (void)display;
